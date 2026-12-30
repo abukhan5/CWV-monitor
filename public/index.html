@@ -1,0 +1,36 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Core Web Vitals monitor</title><link rel="icon" href="data:,"><link rel="stylesheet" href="/style.css"></head><body>
+<header><div class="bar"><strong>Core Web Vitals monitor</strong>
+<nav role="tablist"><button role="tab" data-t="results">Results</button><button role="tab" data-t="pages">Domains and URLs</button><button role="tab" data-t="config">Config</button><button role="tab" data-t="runs">Checks</button></nav>
+<button class="b p" id="run">Check now</button><button class="b" id="out">Sign out</button></div></header>
+<main><div class="note" id="banner" role="status" hidden></div>
+
+<section id="results">
+ <div id="list"><h1>Results</h1><p class="muted">75th percentile from real Chrome users over the last 28 days. A page passes when LCP, INP and CLS are all good.</p>
+ <div class="tally" id="tally"></div>
+ <div class="row end"><div class="row"><select id="ff" aria-label="Device"></select><select id="dom" aria-label="Domain"></select>
+ <select id="st" aria-label="Status"><option value="">Any status</option><option value="good">Passing</option><option value="ni">Needs improvement</option><option value="poor">Poor</option><option value="nodata">No data</option></select>
+ <input id="q" type="search" placeholder="Find a URL" aria-label="Find a URL"></div><a class="b" id="csv">Download CSV</a></div>
+ <div class="panel scroll" style="padding:0"><table><thead><tr><th>Page</th><th>Status</th><th class="n">LCP</th><th class="n">INP</th><th class="n">CLS</th><th class="n">FCP</th><th class="n">TTFB</th><th>Data until</th></tr></thead><tbody id="rows"></tbody></table></div><p class="muted" id="more"></p></div>
+ <div id="detail" hidden><p><button class="b" id="back">Back to results</button></p><h1 id="dt" style="overflow-wrap:anywhere"></h1><p class="muted" id="ds"></p><div class="charts" id="charts"></div>
+ <details class="panel" style="margin-top:20px"><summary>Show as a table</summary><div class="scroll"><table><thead><tr><th>Data until</th><th class="n">LCP</th><th class="n">INP</th><th class="n">CLS</th><th class="n">FCP</th><th class="n">TTFB</th></tr></thead><tbody id="ht"></tbody></table></div></details></div>
+</section>
+
+<section id="pages" hidden><h1>Domains and URLs</h1>
+ <div class="panel"><h2>Add in bulk</h2><p class="muted">One per line, or separated by commas. A bare domain such as example.com adds its home page, and results for the whole domain are collected too.</p>
+ <textarea id="bulk" aria-label="Domains and URLs" placeholder="example.com&#10;https://www.example.com/pricing"></textarea>
+ <div class="row" style="margin-top:10px"><button class="b p" id="add">Add</button><label class="b" style="border:1px solid var(--axis);border-radius:6px;padding:7px 14px;cursor:pointer">Load a .txt or .csv file<input type="file" id="file" accept=".txt,.csv,text/plain,text/csv" hidden></label></div><p class="msg" id="am" role="status"></p></div>
+ <div class="row end"><h2 id="pc"></h2><div class="row"><input id="pq" type="search" placeholder="Find a URL" aria-label="Find a URL to manage"><button class="b" id="cs" disabled>Check selected</button><button class="b" id="rm" disabled>Remove selected</button></div></div>
+ <div class="panel scroll" style="padding:0"><table><thead><tr><th style="width:44px"><input type="checkbox" id="all" aria-label="Select all shown"></th><th>URL</th><th>Domain</th></tr></thead><tbody id="prow"></tbody></table></div><p class="muted" id="pm"></p></section>
+
+<section id="config" hidden><h1>Config</h1><form class="panel" id="cf">
+ <label class="f" style="margin-top:0">Devices</label><div class="checks" id="cff"></div>
+ <label class="f" for="col">Collect</label><select id="col"><option value="ALL">Each page and its domain</option><option value="URL">Each page only</option><option value="ORIGIN">Domains only</option></select>
+ <label class="f" for="hr">Daily check</label><div class="row"><label><input type="checkbox" id="en"> Run every day at</label><select id="hr"></select></div>
+ <label class="f" for="bs">Pages per sitespeed.io report</label><input id="bs" type="number" min="1" max="500">
+ <label class="f" for="kr">Checks to keep HTML reports for</label><input id="kr" type="number" min="1" max="60"><p class="muted" style="margin-top:4px">Measurements are always kept. Only the HTML reports are cleaned up.</p>
+ <label class="f" for="ex">Extra sitespeed.io options (JSON)</label><textarea id="ex" style="min-height:140px" spellcheck="false"></textarea><p class="muted" id="al" style="margin-top:4px"></p>
+ <button class="b p">Save config</button><p class="msg" id="cm" role="status"></p></form></section>
+
+<section id="runs" hidden><h1>Checks</h1><p class="muted">Each check runs sitespeed.io with your config and keeps its HTML report.</p><div class="panel scroll" style="padding:0"><table><thead><tr><th>Started</th><th>Result</th><th class="n">Pages</th><th class="n">With data</th><th class="n">No data</th><th class="n">Failed</th><th>Report</th><th></th></tr></thead><tbody id="rr"></tbody></table></div><pre id="log" hidden></pre></section>
+</main><script src="/app.js"></script></body></html>
