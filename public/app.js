@@ -8,6 +8,7 @@ const M = {
 };
 const LABEL = { good: 'Good', ni: 'Needs improvement', poor: 'Poor' };
 const LIMIT = 500;
+const TABS = ['dashboard', 'results', 'pages', 'config', 'runs'];
 let status, view = { pages: [], domains: [] }, sel = new Set(), wasRunning = false;
 
 async function call(path, data) {
@@ -39,12 +40,12 @@ const metric = (k, d) => {
 const date = s => new Date(s).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 
 function show(tab) {
-  for (const s of ['results', 'pages', 'config', 'runs']) $(s).hidden = s !== tab;
+  for (const s of TABS) $(s).hidden = s !== tab;
   document.querySelectorAll('nav button').forEach(b => b.setAttribute('aria-selected', b.dataset.t === tab));
   if (tab === 'config') fillConfig();
   history.replaceState(null, '', '#' + tab);
 }
-document.querySelectorAll('nav button').forEach(b => b.onclick = () => { closeDetail(); show(b.dataset.t); });
+document.querySelectorAll('nav button').forEach(b => b.onclick = () => show(b.dataset.t));
 
 async function loadStatus() {
   status = await call('/api/status');
@@ -54,11 +55,11 @@ async function loadStatus() {
   const b = $('banner');
   b.hidden = false;
   if (!status.keySet) b.textContent = 'No CrUX API key yet. Add an environment variable named CRUX_API_KEY in your hosting panel and redeploy.';
-  else if (status.running) b.textContent = `Checking ${r.total} ${r.total === 1 ? 'page' : 'pages'}: ${r.done} done. Expect about a second per page. Google's per-minute limit can add a pause.`;
+  else if (status.running) b.textContent = status.phase || `Checking ${r.total} ${r.total === 1 ? 'page' : 'pages'}: ${r.done} done. Expect about a second per page. Google's per-minute limit can add a pause.`;
   else if (r?.status === 'failed') b.textContent = 'The last check failed. Open Checks and choose Show log to see why.';
   else b.hidden = true;
   drawRuns();
-  if (wasRunning && !status.running) await loadView();
+  if (wasRunning && !status.running) { await loadView(); await loadDashboard(); }
   wasRunning = status.running;
 }
 async function loadView() {
@@ -80,7 +81,7 @@ function drawResults() {
   let shown = 0, matched = 0;
   const line = (scope, target, d, cls) => {
     const b = el('button', { type: 'button' }, target);
-    b.onclick = () => openDetail(scope, target);
+    b.onclick = () => openDashboard(scope, target);
     const v = verdict(d);
     return el('tr', { className: cls }, el('td', { className: 'u' }, b, scope === 'origin' ? el('span', { className: 'muted' }, ' whole domain') : null), el('td', {}, mark(v, VERDICT[v])),
       ...Object.keys(M).map(k => metric(k, d)), el('td', { className: 's' }, d?.status === 'ok' ? date(d.day) : '–'));
@@ -97,55 +98,6 @@ function drawResults() {
   $('rows').replaceChildren(...rows);
   $('more').textContent = matched > shown ? `Showing ${shown} of ${matched}. Narrow the filters or download the CSV to see the rest.` : '';
 }
-
-// One small line chart per metric.
-function chart(k, h) {
-  const pts = h.filter(r => r[k] !== null), box = el('div', { className: 'panel chart', style: 'margin:0' }), last = pts.at(-1);
-  box.append(el('h2', {}, M[k].name));
-  if (!last) { box.append(el('p', { className: 'muted' }, 'Google has no data for this metric.')); return box; }
-  const g = grade(k, last[k]);
-  box.append(el('p', {}, mark(g, `${fmt(k, last[k])}, ${LABEL[g].toLowerCase()}`)));
-  const W = 340, H = 150, L = 46, R = 12, T = 10, B = 22, NS = 'http://www.w3.org/2000/svg';
-  const s = (t, a, txt) => { const n = document.createElementNS(NS, t); for (const [x, y] of Object.entries(a)) n.setAttribute(x, y); if (txt) n.textContent = txt; return n; };
-  const max = Math.max(M[k].t[0] * 1.25, ...pts.map(p => p[k] * 1.12));
-  const t0 = Date.parse(pts[0].day), span = Math.max(Date.parse(last.day) - t0, 1);
-  const x = p => pts.length === 1 ? (L + W - R) / 2 : L + (Date.parse(p.day) - t0) / span * (W - L - R), y = v => T + (1 - v / max) * (H - T - B);
-  const svg = s('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': `${M[k].name} over time, latest ${fmt(k, last[k])}` });
-  svg.append(s('line', { x1: L, x2: W - R, y1: y(0), y2: y(0), stroke: 'var(--axis)' }), s('text', { x: L - 6, y: y(0) + 4, 'text-anchor': 'end' }, '0'));
-  M[k].t.forEach((t, i) => { if (t < max) svg.append(s('line', { x1: L, x2: W - R, y1: y(t), y2: y(t), stroke: 'var(--line)' }), s('text', { x: L - 6, y: y(t) + 4, 'text-anchor': 'end' }, fmt(k, t).replace('.00', '').replace(/(\.\d)0 s/, '$1 s'))); });
-  if (pts.length > 1) svg.append(s('path', { d: 'M' + pts.map(p => `${x(p)},${y(p[k])}`).join('L'), fill: 'none', stroke: 'var(--series)', 'stroke-width': 2, 'stroke-linejoin': 'round' }));
-  const cross = s('line', { y1: T, y2: y(0), stroke: 'var(--axis)', visibility: 'hidden' });
-  const dot = s('circle', { r: 4.5, fill: 'var(--series)', stroke: 'var(--surface)', 'stroke-width': 2, cx: x(last), cy: y(last[k]) });
-  svg.append(cross, dot, s('text', { x: pts.length === 1 ? x(last) : L, y: H - 5, 'text-anchor': pts.length === 1 ? 'middle' : 'start' }, date(pts[0].day)));
-  if (pts.length > 1) svg.append(s('text', { x: W - R, y: H - 5, 'text-anchor': 'end' }, date(last.day)));
-  const tip = el('div', { className: 'tip', hidden: true });
-  svg.onpointermove = e => {
-    const r = svg.getBoundingClientRect(), o = box.getBoundingClientRect(), px = (e.clientX - r.left) / r.width * W;
-    const p = pts.reduce((a, b) => Math.abs(x(b) - px) < Math.abs(x(a) - px) ? b : a);
-    for (const a of ['x1', 'x2']) cross.setAttribute(a, x(p));
-    cross.setAttribute('visibility', 'visible'); dot.setAttribute('cx', x(p)); dot.setAttribute('cy', y(p[k]));
-    tip.hidden = false; tip.textContent = `${date(p.day)}: ${fmt(k, p[k])}`;
-    tip.style.left = Math.min(Math.max(x(p) / W * r.width + r.left - o.left, 80), box.clientWidth - 80) + 'px'; tip.style.top = y(p[k]) / H * r.height + r.top - o.top - 10 + 'px';
-  };
-  svg.onpointerleave = () => { tip.hidden = true; cross.setAttribute('visibility', 'hidden'); dot.setAttribute('cx', x(last)); dot.setAttribute('cy', y(last[k])); };
-  box.append(svg, tip);
-  const d = last.dist?.[k];
-  if (d) {
-    const pc = d.map(v => Math.round(v * 100));
-    box.append(el('div', { className: 'dist', ariaHidden: 'true' }, ...d.map(v => el('span', { style: `flex:${v || 0.001}` }))), el('span', { className: 'muted' }, `${pc[0]}% good, ${pc[1]}% needs improvement, ${pc[2]}% poor`));
-  }
-  return box;
-}
-async function openDetail(scope, target) {
-  const h = await call(`/api/history?scope=${scope}&ff=${$('ff').value}&target=${encodeURIComponent(target)}`);
-  $('list').hidden = true; $('detail').hidden = false;
-  $('dt').textContent = target;
-  $('ds').textContent = `${scope === 'origin' ? 'Whole domain. ' : ''}${FF[$('ff').value]}. ${h.length ? '' : 'Google publishes this data only for pages and domains with enough Chrome visitors.'}`;
-  $('charts').replaceChildren(...(h.length ? Object.keys(M).map(k => chart(k, h)) : []));
-  $('ht').replaceChildren(...h.toReversed().map(r => el('tr', {}, el('td', {}, date(r.day)), ...Object.keys(M).map(k => el('td', { className: 'n' }, fmt(k, r[k]))))));
-  scrollTo(0, 0);
-}
-function closeDetail() { $('detail').hidden = true; $('list').hidden = false; }
 
 function shownPages() { const q = $('pq').value.toLowerCase(); return view.pages.filter(p => p.url.toLowerCase().includes(q)); }
 function drawPages() {
@@ -176,13 +128,13 @@ $('add').onclick = async () => {
     if (r.invalid.length) parts.push(`Not valid, please fix: ${r.invalid.slice(0, 8).join(', ')}${r.invalid.length > 8 ? ` and ${r.invalid.length - 8} more` : ''}.`);
     say('am', parts.join(' '), r.invalid.length || r.overLimit);
     $('bulk').value = r.invalid.join('\n');
-    await loadView();
+    await loadView(); await loadDashboard();
   } catch (e) { say('am', e.message, true); }
 };
 $('file').onchange = async e => { const f = e.target.files[0]; if (f) { $('bulk').value = await f.text(); say('am', `Loaded ${f.name}. Choose Add to save.`); } e.target.value = ''; };
 $('rm').onclick = async () => {
   if (!confirm(`Remove ${sel.size} page(s) and their saved measurements? This can't be undone.`)) return;
-  try { const r = await call('/api/pages/delete', { ids: [...sel] }); say('am', `Removed ${r.removed}.`); await loadView(); } catch (e) { say('am', e.message, true); }
+  try { const r = await call('/api/pages/delete', { ids: [...sel] }); say('am', `Removed ${r.removed}.`); await loadView(); await loadDashboard(); } catch (e) { say('am', e.message, true); }
 };
 async function run(ids) {
   try { await call('/api/run', { ids }); show('runs'); await loadStatus(); } catch (e) { $('banner').hidden = false; $('banner').textContent = e.message; }
@@ -204,7 +156,7 @@ $('cf').onsubmit = async e => {
   try { extra = JSON.parse($('ex').value.trim() || '{}'); } catch (x) { return say('cm', `The JSON has a mistake: ${x.message}`, true); }
   try {
     status.settings = await call('/api/settings', { formFactors: [...document.querySelectorAll('#cff input:checked')].map(i => i.value), collect: $('col').value, scheduleEnabled: $('en').checked, hourUtc: Number($('hr').value), batchSize: Number($('bs').value), keepReports: Number($('kr').value), sitespeed: extra });
-    devices(); await loadView(); say('cm', 'Saved. The next check uses it.');
+    devices(); await loadView(); await loadDashboard(); say('cm', 'Saved. The next check uses it.');
   } catch (x) { say('cm', x.message, true); }
 };
 
@@ -223,7 +175,6 @@ function devices() {
   $('ff').replaceChildren(...status.settings.formFactors.map(f => new Option(FF[f], f)));
   if (status.settings.formFactors.includes(keep)) $('ff').value = keep;
 }
-$('back').onclick = closeDetail;
 $('ff').onchange = loadView;
 for (const i of ['dom', 'st']) $(i).onchange = drawResults;
 $('q').oninput = drawResults; $('pq').oninput = drawPages;
@@ -231,9 +182,9 @@ $('out').onclick = async () => { await call('/api/logout', {}); location.href = 
 $('hr').replaceChildren(...Array.from({ length: 24 }, (_, h) => new Option(`${String(h).padStart(2, '0')}:00 UTC`, h)));
 
 (async () => {
-  await loadStatus(); devices(); await loadView();
+  await loadStatus(); devices(); await loadView(); await initDashboard();
   const t = location.hash.slice(1);
-  show(['results', 'pages', 'config', 'runs'].includes(t) ? t : view.pages.length ? 'results' : 'pages');
+  show(TABS.includes(t) ? t : view.pages.length ? 'dashboard' : 'pages');
   const loop = async () => { try { await loadStatus(); buttons(); } catch {} setTimeout(loop, status.running ? 3000 : 20000); };
   setTimeout(loop, 3000);
 })();

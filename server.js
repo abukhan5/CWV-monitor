@@ -4,7 +4,7 @@ import { createReadStream, statSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ALLOWED_SITESPEED, FORM_FACTORS, REPORTS_DIR, addPages, db, deletePages, getSettings, history, overview, saveSettings } from './lib/store.js';
-import { SITESPEED_VERSION, isRunning, startRun, tick } from './lib/runner.js';
+import { SITESPEED_VERSION, isRunning, runPhase, startRun, tick } from './lib/runner.js';
 
 const PORT = Number(process.env.PORT || 3000);
 const MAX_PAGES = Number(process.env.MAX_PAGES || 2000);
@@ -70,7 +70,7 @@ const formFactor = q => {
 
 const api = {
   'GET /api/status': () => ({
-    keySet: Boolean(process.env.CRUX_API_KEY), running: isRunning(), version: SITESPEED_VERSION, maxPages: MAX_PAGES,
+    keySet: Boolean(process.env.CRUX_API_KEY), running: isRunning(), phase: runPhase(), version: SITESPEED_VERSION, maxPages: MAX_PAGES,
     settings: getSettings(), allowed: ALLOWED_SITESPEED,
     runs: db.prepare('SELECT id, trigger, status, started_at, finished_at, total, done, ok, nodata, failed, reports FROM runs ORDER BY id DESC LIMIT 30').all()
       .map(r => ({ ...r, reports: JSON.parse(r.reports) }))

@@ -27,10 +27,15 @@ Never commit real values for the two secrets.
 1. **Domains and URLs**: paste a list or load a .txt or .csv file. A bare domain adds its home page.
 2. **Config**: devices, what to collect, daily check time and extra sitespeed.io options as JSON.
 3. **Check now**: runs straight away. Otherwise it runs daily at the time you chose.
-4. **Results**: filter, open a page for its trend, or download a CSV.
+4. **Dashboard**: choose a domain or page, phone or desktop, and a time range. It shows the latest
+   figures, a graph per metric with Google's good and poor limits, and a comparison of domains or pages.
+5. **Results**: filter every page in one table, or download a CSV.
+
+The first check of a page also loads up to 40 earlier weeks from the CrUX History API, so graphs have
+data from day one. It is topped up weekly.
 
 Requests are spaced to stay under Google's limit of 150 a minute, so allow about a second
-per page with two devices.
+per page with two devices, and about two seconds the first time.
 
 "No data" means Google has too few Chrome visitors for that page or domain.
 

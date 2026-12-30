@@ -1,19 +1,28 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Core Web Vitals monitor</title><link rel="icon" href="data:,"><link rel="stylesheet" href="/style.css"></head><body>
 <header><div class="bar"><strong>Core Web Vitals monitor</strong>
-<nav role="tablist"><button role="tab" data-t="results">Results</button><button role="tab" data-t="pages">Domains and URLs</button><button role="tab" data-t="config">Config</button><button role="tab" data-t="runs">Checks</button></nav>
+<nav role="tablist"><button role="tab" data-t="dashboard">Dashboard</button><button role="tab" data-t="results">Results</button><button role="tab" data-t="pages">Domains and URLs</button><button role="tab" data-t="config">Config</button><button role="tab" data-t="runs">Checks</button></nav>
 <button class="b p" id="run">Check now</button><button class="b" id="out">Sign out</button></div></header>
 <main><div class="note" id="banner" role="status" hidden></div>
 
-<section id="results">
- <div id="list"><h1>Results</h1><p class="muted">75th percentile from real Chrome users over the last 28 days. A page passes when LCP, INP and CLS are all good.</p>
+<section id="dashboard" hidden>
+ <div class="row filters"><label>Domain<select id="dd"></select></label><label class="wide">Page<select id="dp"></select></label><label>Device<select id="dv"></select></label>
+ <label>Time range<select id="dr"><option value="28">Last month</option><option value="91">Last 3 months</option><option value="182" selected>Last 6 months</option><option value="0">Everything saved</option></select></label></div>
+ <h1 id="dt" style="overflow-wrap:anywhere"></h1><p class="muted" id="ds"></p>
+ <div class="panel scroll" id="dsum" style="padding:0"></div>
+ <div class="row end" style="margin:28px 0 12px"><h2 style="margin:0">Trends</h2><div class="key" id="dkey"></div></div>
+ <div class="charts" id="charts"></div>
+ <details class="panel" style="margin-top:20px"><summary>Show as a table</summary><div class="scroll" id="ht"></div></details>
+ <div class="panel" style="margin-top:28px"><div class="row end"><h2 style="margin:0">Compare</h2><div class="row"><select id="cl" aria-label="What to compare"></select><select id="ck" aria-label="Metric"></select></div></div><div id="cmp"></div><p class="muted" id="cn" style="margin:12px 0 0"></p></div>
+</section>
+
+<section id="results" hidden>
+ <div id="list"><h1>Results</h1><p class="muted">75th percentile from real Chrome users over the last 28 days. A page passes when LCP, INP and CLS are all good. Choose a page to open it in the dashboard.</p>
  <div class="tally" id="tally"></div>
  <div class="row end"><div class="row"><select id="ff" aria-label="Device"></select><select id="dom" aria-label="Domain"></select>
  <select id="st" aria-label="Status"><option value="">Any status</option><option value="good">Passing</option><option value="ni">Needs improvement</option><option value="poor">Poor</option><option value="nodata">No data</option></select>
  <input id="q" type="search" placeholder="Find a URL" aria-label="Find a URL"></div><a class="b" id="csv">Download CSV</a></div>
  <div class="panel scroll" style="padding:0"><table><thead><tr><th>Page</th><th>Status</th><th class="n">LCP</th><th class="n">INP</th><th class="n">CLS</th><th class="n">FCP</th><th class="n">TTFB</th><th>Data until</th></tr></thead><tbody id="rows"></tbody></table></div><p class="muted" id="more"></p></div>
- <div id="detail" hidden><p><button class="b" id="back">Back to results</button></p><h1 id="dt" style="overflow-wrap:anywhere"></h1><p class="muted" id="ds"></p><div class="charts" id="charts"></div>
- <details class="panel" style="margin-top:20px"><summary>Show as a table</summary><div class="scroll"><table><thead><tr><th>Data until</th><th class="n">LCP</th><th class="n">INP</th><th class="n">CLS</th><th class="n">FCP</th><th class="n">TTFB</th></tr></thead><tbody id="ht"></tbody></table></div></details></div>
 </section>
 
 <section id="pages" hidden><h1>Domains and URLs</h1>
@@ -33,4 +42,4 @@
  <button class="b p">Save config</button><p class="msg" id="cm" role="status"></p></form></section>
 
 <section id="runs" hidden><h1>Checks</h1><p class="muted">Each check runs sitespeed.io with your config and keeps its HTML report.</p><div class="panel scroll" style="padding:0"><table><thead><tr><th>Started</th><th>Result</th><th class="n">Pages</th><th class="n">With data</th><th class="n">No data</th><th class="n">Failed</th><th>Report</th><th></th></tr></thead><tbody id="rr"></tbody></table></div><pre id="log" hidden></pre></section>
-</main><script src="/app.js"></script></body></html>
+</main><script src="/dashboard.js"></script><script src="/app.js"></script></body></html>

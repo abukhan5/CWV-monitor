@@ -28,3 +28,19 @@ https.request = (opts, cb) => {
   return req;
 };
 syncBuiltinESMExports();
+
+// The History API is called with fetch. Weekly points with a gap and a missing value.
+const realFetch = globalThis.fetch;
+globalThis.fetch = async (u, o) => {
+  if (!String(u).includes('queryHistoryRecord')) return realFetch(u, o);
+  const q = JSON.parse(o.body), t = q.url || q.origin, reply = (c, b) => new Response(JSON.stringify(b), { status: c });
+  if (String(u).includes('wrong-key')) return reply(400, { error: { code: 400, message: 'API key not valid.' } });
+  if (t.includes('rare')) return reply(404, { error: { code: 404, message: 'chrome ux report data not found' } });
+  const n = q.collectionPeriodCount, seed = [...(t + q.formFactor)].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 997, 7) / 997;
+  const days = Array.from({ length: n }, (_, i) => new Date(Date.UTC(2026, 11, 26) - (n - 1 - i) * 7 * 864e5));
+  const wave = (b, a, i) => b * (1 + a * Math.sin(i / 5 + seed * 6) + (i > 28 ? -.12 : 0));
+  const S = (b, str) => ({ percentilesTimeseries: { p75s: days.map((_, i) => i === 3 ? null : str ? wave(b, .2, i).toFixed(2) : Math.round(wave(b, .15, i))) }, histogramTimeseries: [.7, .2, .1].map(d => ({ start: 0, densities: days.map((_, i) => i === 3 ? 'NaN' : d) })) });
+  const f = q.formFactor === 'DESKTOP' ? .7 : 1, date = d => ({ year: d.getUTCFullYear(), month: d.getUTCMonth() + 1, day: d.getUTCDate() });
+  return reply(200, { record: { key: q, collectionPeriods: days.map(d => ({ firstDate: date(new Date(d - 27 * 864e5)), lastDate: date(d) })), metrics: {
+    largest_contentful_paint: S((1500 + seed * 2600) * f), interaction_to_next_paint: S((100 + seed * 260) * f), cumulative_layout_shift: S(.03 + seed * .2, true), first_contentful_paint: S((1000 + seed * 1500) * f), experimental_time_to_first_byte: S((400 + seed * 1100) * f) } } });
+};

@@ -30,10 +30,14 @@ try {
   if (process.env.SHOW) console.log((await j('/api/log?id=' + r.id)).log);
   assert.equal(r.status, 'done'); assert.equal(r.ok, 5); assert.equal(r.nodata, 1);
   const o = await j('/api/overview?ff=PHONE'); assert.ok(o.pages.filter(x => x.data?.status === 'ok').length === 5); assert.ok(o.domains.every(d => d.data?.status === 'ok'), JSON.stringify(o.domains));
+  const hist = await (await req('/api/history?scope=origin&ff=PHONE&target=shop.example.com')).json();
+  assert.equal(hist.length, 40, 'past weeks (39 with data) plus the daily point'); assert.ok(hist.every(h => typeof h.cls === 'number')); assert.equal(hist.at(-1).day, '2026-12-28');
+  assert.match((await j('/api/log?id=' + r.id)).log, /Past data: 1\d loaded/);
   assert.equal((await req(`/reports/${r.id}/${r.reports[0]}/index.html`)).status, 200);
   assert.equal((await req('/reports/..%2f..%2fcwv.db')).status, 404);
   assert.match(await (await req('/export.csv?ff=DESKTOP')).text(), /page,https:\/\/shop\.example\.com\/,DESKTOP,ok/);
   assert.equal(execSync(`grep -rlF ${KEY} ${dir} || true`).toString(), '', 'the API key must not be written to disk');
+  await j('/api/run', {}); const again = await wait(); assert.equal(again.status, 'done'); assert.doesNotMatch((await j('/api/log?id=' + again.id)).log, /Past data/, 'history is not fetched again the same week');
   p.kill(); await new Promise(r => p.on('exit', r));
   p = await start({ ADMIN_PASSWORD: 'correct horse', CRUX_API_KEY: 'wrong-key' });
   assert.equal((await j('/api/overview?ff=PHONE')).pages.length, 6);
